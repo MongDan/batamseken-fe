@@ -10,6 +10,7 @@ interface ProductVariant {
   material: string;
   sell_price: string | number;
   stock: number;
+  image_url?: string | null;
 }
 
 interface Product {
@@ -279,6 +280,25 @@ export default function Kasir() {
                   className="bg-surface-container-lowest p-3 rounded-xl shadow-sm border border-surface-container flex flex-col justify-between cursor-pointer hover:border-primary transition-all group"
                 >
                   <div>
+                    {/* FOTO PRODUK */}
+                    <div className="w-full h-32 rounded-lg overflow-hidden bg-surface-container-low border border-surface-container mb-2.5 flex items-center justify-center">
+                      {variant.image_url ? (
+                        <img
+                          src={variant.image_url}
+                          alt={product.name}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "https://placehold.co/300x200?text=No+Image";
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                        />
+                      ) : (
+                        <span className="material-symbols-outlined text-[32px] text-secondary/40">
+                          image
+                        </span>
+                      )}
+                    </div>
+
                     <span className="text-[10px] font-mono text-secondary bg-surface-container px-2 py-0.5 rounded-full uppercase inline-block truncate max-w-full">
                       {product.category || "Umum"}
                     </span>
@@ -344,28 +364,48 @@ export default function Kasir() {
                   key={item.id}
                   className="flex justify-between items-center bg-surface-container-low p-3 rounded-lg"
                 >
-                  <div className="min-w-0 pr-2">
-                    <p className="text-sm font-semibold truncate">
-                      {item.productName}
-                    </p>
+                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.productName}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src =
+                            "https://placehold.co/80x80?text=No+Img";
+                        }}
+                        className="w-11 h-11 rounded-lg object-cover border border-surface-container shrink-0 bg-white"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-lg bg-surface-container flex items-center justify-center text-secondary/50 shrink-0">
+                        <span className="material-symbols-outlined text-[18px]">
+                          image
+                        </span>
+                      </div>
+                    )}
 
-                    {/* UKURAN DI KERANJANG JUGA DIBIKIN 1 KOLOM TEKS */}
-                    <p className="text-[11px] text-secondary truncate mt-1">
-                      {item.size} / {item.color}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate">
+                        {item.productName}
+                      </p>
 
-                    <button
-                      onClick={() => handleSerialNumber(item.id)}
-                      className="text-[10px] text-blue-600 hover:underline text-left mt-1 block"
-                    >
-                      {item.serial_number
-                        ? `SN: ${item.serial_number}`
-                        : "+ Tambah SN"}
-                    </button>
+                      {/* UKURAN DI KERANJANG JUGA DIBIKIN 1 KOLOM TEKS */}
+                      <p className="text-[11px] text-secondary truncate mt-1">
+                        {item.size} / {item.color}
+                      </p>
 
-                    <p className="text-sm font-bold text-primary mt-1">
-                      {formatRupiah(item.subtotal)}
-                    </p>
+                      <button
+                        onClick={() => handleSerialNumber(item.id)}
+                        className="text-[10px] text-blue-600 hover:underline text-left mt-1 block"
+                      >
+                        {item.serial_number
+                          ? `SN: ${item.serial_number}`
+                          : "+ Tambah SN"}
+                      </button>
+
+                      <p className="text-sm font-bold text-primary mt-1">
+                        {formatRupiah(item.subtotal)}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
