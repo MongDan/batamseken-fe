@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface ProductVariant {
   id: string;
@@ -21,19 +21,21 @@ interface Product {
   variants: ProductVariant[];
 }
 
-const STORE_WHATSAPP = '6283129597792';
+const STORE_WHATSAPP = "6283129597792";
 const FALLBACK_IMAGE =
-  'https://placehold.co/600x400/e2e8f0/475569?text=Batam+Seken+Furniture';
+  "https://placehold.co/600x400/e2e8f0/475569?text=Batam+Seken+Furniture";
 
 export default function Catalog() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [selectedVariants, setSelectedVariants] = useState<
+    Record<string, string>
+  >({});
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Semua");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/public/products')
+    fetch("/api/public/products")
       .then((res) => res.json())
       .then((res) => {
         const items: Product[] = res.data || res || [];
@@ -41,60 +43,61 @@ export default function Catalog() {
 
         const initialSelection: Record<string, string> = {};
         items.forEach((product) => {
-          const activeList = product.variants?.filter((v) => Boolean(v.is_active)) || [];
+          const activeList =
+            product.variants?.filter((v) => Boolean(v.is_active)) || [];
           if (activeList.length > 0) {
             initialSelection[product.id] = activeList[0].id;
           }
         });
         setSelectedVariants(initialSelection);
       })
-      .catch((err) => console.error('Gagal memuat katalog:', err))
+      .catch((err) => console.error("Gagal memuat katalog:", err))
       .finally(() => setLoading(false));
   }, []);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
     products.forEach((p) => {
-      if (p.category && p.category.trim() !== '') {
+      if (p.category && p.category.trim() !== "") {
         unique.add(p.category.trim());
       }
     });
-    return ['Semua', ...Array.from(unique)];
+    return ["Semua", ...Array.from(unique)];
   }, [products]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchSearch =
         p.name.toLowerCase().includes(search.toLowerCase()) ||
-        (p.description || '').toLowerCase().includes(search.toLowerCase());
+        (p.description || "").toLowerCase().includes(search.toLowerCase());
       const matchCategory =
-        selectedCategory === 'Semua' || (p.category || '') === selectedCategory;
+        selectedCategory === "Semua" || (p.category || "") === selectedCategory;
       return matchSearch && matchCategory;
     });
   }, [products, search, selectedCategory]);
 
   const formatRupiah = (amount: number | string) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0
     }).format(Number(amount) || 0);
 
   const handleOrderWhatsApp = (product: Product, variant: ProductVariant) => {
     const detailVarian = [
-      variant.size ? `Ukuran: ${variant.size}` : '',
-      variant.color ? `Warna: ${variant.color}` : '',
-      variant.material ? `Bahan: ${variant.material}` : '',
+      variant.size ? `Ukuran: ${variant.size}` : "",
+      variant.color ? `Warna: ${variant.color}` : "",
+      variant.material ? `Bahan: ${variant.material}` : ""
     ]
       .filter(Boolean)
-      .join(', ');
+      .join(", ");
 
     const message = `Halo Batam Seken (Cabang Kerinci), saya tertarik memesan produk berikut dari Katalog:\n\n*Produk:* ${product.name}${
-      detailVarian ? `\n*Varian:* ${detailVarian}` : ''
+      detailVarian ? `\n*Varian:* ${detailVarian}` : ""
     }\n*Harga:* ${formatRupiah(variant.sell_price)}\n\nApakah stoknya masih tersedia?`;
 
     const waUrl = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -138,8 +141,8 @@ export default function Catalog() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition shrink-0 cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? "bg-emerald-600 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
                 {cat}
@@ -165,8 +168,9 @@ export default function Catalog() {
               const activeVariants =
                 product.variants?.filter((v) => Boolean(v.is_active)) || [];
               const activeVariant =
-                activeVariants.find((v) => v.id === selectedVariants[product.id]) ||
-                activeVariants[0];
+                activeVariants.find(
+                  (v) => v.id === selectedVariants[product.id]
+                ) || activeVariants[0];
 
               if (!activeVariant) return null;
 
@@ -181,7 +185,8 @@ export default function Catalog() {
                       src={activeVariant.image_url || FALLBACK_IMAGE}
                       alt={product.name}
                       onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
+                        (e.currentTarget as HTMLImageElement).src =
+                          FALLBACK_IMAGE;
                       }}
                       className="w-full h-full object-cover"
                     />
@@ -218,7 +223,7 @@ export default function Catalog() {
                             onChange={(e) =>
                               setSelectedVariants({
                                 ...selectedVariants,
-                                [product.id]: e.target.value,
+                                [product.id]: e.target.value
                               })
                             }
                             className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 focus:border-emerald-600 focus:outline-none"
@@ -227,7 +232,7 @@ export default function Catalog() {
                               <option key={v.id} value={v.id}>
                                 {[v.size, v.color, v.material]
                                   .filter(Boolean)
-                                  .join(' • ') || `Varian ${v.sku || ''}`}
+                                  .join(" • ") || `Varian ${v.sku || ""}`}
                               </option>
                             ))}
                           </select>
@@ -262,12 +267,14 @@ export default function Catalog() {
                       <button
                         type="button"
                         disabled={activeVariant.stock <= 0}
-                        onClick={() => handleOrderWhatsApp(product, activeVariant)}
+                        onClick={() =>
+                          handleOrderWhatsApp(product, activeVariant)
+                        }
                         className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {activeVariant.stock > 0
-                          ? 'Beli via WhatsApp'
-                          : 'Stok Habis'}
+                          ? "Beli via WhatsApp"
+                          : "Stok Habis"}
                       </button>
                     </div>
                   </div>
