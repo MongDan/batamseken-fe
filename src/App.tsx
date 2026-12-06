@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
+import Catalog from "./pages/Catalog";
 import Dashboard from "./pages/Dashboard";
 import Kasir from "./pages/Kasir";
 import Products from "./pages/Products";
@@ -16,6 +17,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/katalog" element={<Catalog />} />
 
         {/* Rute HANYA untuk OWNER */}
         <Route

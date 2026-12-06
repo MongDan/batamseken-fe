@@ -12,6 +12,7 @@ interface ProductVariant {
   sell_price: number;
   buy_price: number;
   stock: number;
+  image_url?: string | null;
 }
 interface Product {
   id: string;
@@ -52,7 +53,8 @@ export default function Products() {
         material: "",
         sell_price: 0,
         buy_price: 0,
-        stock: 0
+        stock: 0,
+        image_url: ""
       }
     ]
   });
@@ -88,7 +90,8 @@ export default function Products() {
           material: "",
           sell_price: 0,
           buy_price: 0,
-          stock: 0
+          stock: 0,
+          image_url: ""
         }
       ]
     });
@@ -137,7 +140,8 @@ export default function Products() {
           material: v.material,
           sell_price: v.sell_price,
           buy_price: v.buy_price,
-          stock: v.stock
+          stock: v.stock,
+          image_url: v.image_url || ""
         };
       })
     });
@@ -167,7 +171,8 @@ export default function Products() {
           material: v.material,
           sell_price: v.sell_price,
           buy_price: v.buy_price,
-          stock: v.stock
+          stock: v.stock,
+          image_url: v.image_url?.trim() || null
         };
       });
 
@@ -224,7 +229,8 @@ export default function Products() {
           material: "",
           sell_price: 0,
           buy_price: 0,
-          stock: 0
+          stock: 0,
+          image_url: ""
         }
       ]
     });
@@ -297,7 +303,28 @@ export default function Products() {
                       {variant.sku}
                     </td>
                     <td className="py-3 px-4 text-secondary whitespace-nowrap">
-                      {variant.size} / {variant.color} / {variant.material}
+                      <div className="flex items-center gap-2.5">
+                        {variant.image_url ? (
+                          <img
+                            src={variant.image_url}
+                            alt={product.name}
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).src =
+                                "https://placehold.co/64x64?text=No+Img";
+                            }}
+                            className="w-9 h-9 rounded-md object-cover border border-surface-container shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-md bg-surface-container flex items-center justify-center text-secondary/50 shrink-0">
+                            <span className="material-symbols-outlined text-[16px]">
+                              image
+                            </span>
+                          </div>
+                        )}
+                        <span>
+                          {variant.size} / {variant.color} / {variant.material}
+                        </span>
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right font-bold text-primary whitespace-nowrap">
                       {formatRupiah(Number(variant.sell_price))}
@@ -616,6 +643,39 @@ export default function Products() {
                             }
                             className="w-full px-3 py-2 text-sm bg-white border border-gray-200 text-gray-900 rounded-lg outline-none focus:ring-2 focus:ring-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-gray-400"
                           />
+                        </div>
+                      </div>
+
+                      {/* BARIS 3: URL GAMBAR PRODUK (KATALOG PUBLIK) */}
+                      <div>
+                        <label className="block text-[10px] font-semibold text-secondary mb-1">
+                          URL Gambar Produk (Untuk Katalog Publik)
+                        </label>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="url"
+                            placeholder="https://contoh.com/gambar-furniture.jpg"
+                            value={variant.image_url || ""}
+                            onChange={(e) =>
+                              handleVariantChange(
+                                index,
+                                "image_url",
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 text-sm bg-white border border-gray-200 text-gray-900 rounded-lg outline-none focus:ring-2 focus:ring-primary placeholder:text-gray-400"
+                          />
+                          {variant.image_url && (
+                            <img
+                              src={variant.image_url}
+                              alt="Preview"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src =
+                                  "https://placehold.co/80x80?text=Invalid";
+                              }}
+                              className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0 bg-white"
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
