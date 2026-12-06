@@ -3,6 +3,9 @@ import { apiFetch } from "../lib/api";
 import { formatRupiah } from "../lib/formatter";
 import { showSuccess, showError, showConfirm } from "../lib/alert";
 
+const CLOUDINARY_CLOUD_NAME = "vvudyl5l";
+const CLOUDINARY_UPLOAD_PRESET = "batamseken_upload";
+
 interface ProductVariant {
   id: string;
   sku: string;
@@ -14,6 +17,7 @@ interface ProductVariant {
   stock: number;
   image_url?: string | null;
 }
+
 interface Product {
   id: string;
   name: string;
@@ -37,6 +41,7 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
 
   // State form menggunakan 'width' dan 'length' sebagai pengganti 'size'
   const [formData, setFormData] = useState({
@@ -77,10 +82,10 @@ export default function Products() {
   }, []);
 
   const handleAddVariant = () => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       variants: [
-        ...formData.variants,
+        ...prev.variants,
         {
           id: "",
           sku: "",
@@ -94,13 +99,15 @@ export default function Products() {
           image_url: ""
         }
       ]
-    });
+    }));
   };
 
   const handleRemoveVariant = (index: number) => {
-    const newVariants = [...formData.variants];
-    newVariants.splice(index, 1);
-    setFormData({ ...formData, variants: newVariants });
+    setFormData((prev) => {
+      const newVariants = [...prev.variants];
+      newVariants.splice(index, 1);
+      return { ...prev, variants: newVariants };
+    });
   };
 
   const handleVariantChange = (
@@ -108,9 +115,11 @@ export default function Products() {
     field: string,
     value: string | number
   ) => {
-    const newVariants = [...formData.variants];
-    newVariants[index] = { ...newVariants[index], [field]: value };
-    setFormData({ ...formData, variants: newVariants });
+    setFormData((prev) => {
+      const newVariants = [...prev.variants];
+      newVariants[index] = { ...newVariants[index], [field]: value };
+      return { ...prev, variants: newVariants };
+    });
   };
 
   const handleCurrencyChange = (
@@ -120,6 +129,62 @@ export default function Products() {
   ) => {
     const rawValue = e.target.value.replace(/\D/g, "");
     handleVariantChange(index, field, rawValue ? Number(rawValue) : 0);
+  };
+
+  // --- UPLOAD FOTO DARI PERANGKAT KE CLOUDINARY ---
+  const handleCloudinaryUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      showError(
+        "Format Tidak Valid",
+        "File harus berupa gambar (JPG, PNG, WEBP)."
+      );
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showError("Ukuran Terlalu Besar", "Ukuran maksimal gambar adalah 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      setUploadingIdx(index);
+      const body = new FormData();
+      body.append("file", file);
+      body.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      body.append("folder", "batam-seken/products");
+
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+        {
+          method: "POST",
+          body
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok || !data.secure_url) {
+        throw new Error(data?.error?.message || "Gagal upload ke Cloudinary");
+      }
+
+      handleVariantChange(index, "image_url", data.secure_url);
+    } catch (err: any) {
+      showError(
+        "Gagal Upload Foto",
+        err.message ||
+          "Pastikan Unsigned Upload Preset di Cloudinary sudah aktif."
+      );
+    } finally {
+      setUploadingIdx(null);
+      e.target.value = "";
+    }
   };
 
   // --- FUNGSI EDIT (PECAH UKURAN JADI LEBAR & PANJANG) ---
@@ -135,7 +200,7 @@ export default function Products() {
           id: v.id,
           sku: v.sku,
           width: w,
-          length: p, // Masukkan hasil pecahan ke state
+          length: p,
           color: v.color,
           material: v.material,
           sell_price: v.sell_price,
@@ -150,6 +215,8 @@ export default function Products() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingIdx !== null) return;
+
     const url = editingId ? `/api/products/${editingId}` : "/api/products";
     const method = editingId ? "PUT" : "POST";
 
@@ -166,7 +233,7 @@ export default function Products() {
         return {
           id: v.id,
           sku: v.sku,
-          size: finalSize, // <-- Ini yang dikirim ke backend
+          size: finalSize,
           color: v.color,
           material: v.material,
           sell_price: v.sell_price,
@@ -215,6 +282,7 @@ export default function Products() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
+    setUploadingIdx(null);
     setFormData({
       name: "",
       category: "",
@@ -646,15 +714,39 @@ export default function Products() {
                         </div>
                       </div>
 
-                      {/* BARIS 3: URL GAMBAR PRODUK (KATALOG PUBLIK) */}
+                      {/* BARIS 3: UPLOAD FOTO (CLOUDINARY) / URL GAMBAR PRODUK */}
                       <div>
                         <label className="block text-[10px] font-semibold text-secondary mb-1">
-                          URL Gambar Produk (Untuk Katalog Publik)
+                          Foto Produk (Upload dari Perangkat atau Tempel URL)
                         </label>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <label
+                            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors shrink-0 ${
+                              uploadingIdx === index
+                                ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+                                : "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 cursor-pointer"
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              {uploadingIdx === index
+                                ? "hourglass_top"
+                                : "upload"}
+                            </span>
+                            {uploadingIdx === index
+                              ? "Mengunggah..."
+                              : "Pilih Foto"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingIdx !== null}
+                              onChange={(e) => handleCloudinaryUpload(e, index)}
+                              className="hidden"
+                            />
+                          </label>
+
                           <input
                             type="url"
-                            placeholder="https://contoh.com/gambar-furniture.jpg"
+                            placeholder="Atau tempel URL gambar https://..."
                             value={variant.image_url || ""}
                             onChange={(e) =>
                               handleVariantChange(
@@ -665,6 +757,7 @@ export default function Products() {
                             }
                             className="w-full px-3 py-2 text-sm bg-white border border-gray-200 text-gray-900 rounded-lg outline-none focus:ring-2 focus:ring-primary placeholder:text-gray-400"
                           />
+
                           {variant.image_url && (
                             <img
                               src={variant.image_url}
@@ -694,12 +787,13 @@ export default function Products() {
               <button
                 type="submit"
                 form="product-form"
-                className="px-5 py-2.5 text-sm font-semibold bg-primary text-on-primary rounded-lg shadow-sm flex items-center gap-2"
+                disabled={uploadingIdx !== null}
+                className="px-5 py-2.5 text-sm font-semibold bg-primary text-on-primary rounded-lg shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   save
                 </span>{" "}
-                Simpan Produk
+                {uploadingIdx !== null ? "Menunggu Upload..." : "Simpan Produk"}
               </button>
             </div>
           </div>
